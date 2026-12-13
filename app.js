@@ -3,7 +3,16 @@
 (function () {
   'use strict';
   var BASE = window.SITE || {};
-  var DRAFT_KEY = 'neenee-ban-nhap-v2';
+  // Mỗi web (mỗi đường dẫn) có ô nháp riêng, để nhiều web chung một tài khoản GitHub không đè nhau
+  var OLD_KEY = 'neenee-ban-nhap-v2';
+  var DRAFT_KEY = 'portfolio-nhap-v2:' + location.pathname.replace(/index\.html$/, '');
+  try {
+    // Chuyển bản nháp cũ sang ô mới (chỉ sao chép, không xoá bản cũ)
+    if (!localStorage.getItem(DRAFT_KEY) && localStorage.getItem(OLD_KEY) && !localStorage.getItem(OLD_KEY + ':da-chuyen')) {
+      localStorage.setItem(DRAFT_KEY, localStorage.getItem(OLD_KEY));
+      localStorage.setItem(OLD_KEY + ':da-chuyen', DRAFT_KEY);
+    }
+  } catch (e) {}
   var unlock = new URLSearchParams(location.search).has('mo-khoa');
   var locked = !!BASE.khoaChinhSua && !unlock;
 
@@ -16,6 +25,16 @@
     } catch (e) {}
   }
   if (unlock) DATA.khoaChinhSua = false;
+  // Phần mới thêm sau này: dữ liệu cũ chưa có thì tạo phần trống (ẩn trên web cho tới khi thêm mục)
+  var NEW_SECTIONS = {
+    giaiThuong: { an: false, menu: 'Giải thưởng', tieuDe: 'Giải thưởng', ghiChu: '', muc: [] },
+    sanKhau: { an: false, menu: 'Sân khấu', tieuDe: 'Sân khấu', ghiChu: '', muc: [] }
+  };
+  function withDefaults(d) {
+    Object.keys(NEW_SECTIONS).forEach(function (k) { if (!d[k]) d[k] = clone(NEW_SECTIONS[k]); });
+    return d;
+  }
+  withDefaults(BASE); withDefaults(DATA);
 
   var editing = false;
   var preview = {};               // "images/x.jpg" -> blob: URL để xem trước file vừa chọn
@@ -484,6 +503,43 @@
       main.appendChild(about);
     }
 
+    /* ----- Giải thưởng ----- */
+    var aw = section('giaiThuong', 'giai-thuong', { isEmpty: function (c) { return !(c.muc || []).length; } });
+    if (aw) {
+      var ar = el('div', 'awards');
+      list('giaiThuong.muc').forEach(function (m, i) {
+        var p = 'giaiThuong.muc.' + i;
+        var row = el('div', 'award item');
+        var ic = el('span', 'award__icon');
+        ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0V4zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 20h8M10 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        row.appendChild(ic);
+        var body = el('div', 'award__body');
+        body.appendChild(txt('div', 'award__name', p + '.ten', 'Tên giải'));
+        var meta = el('div', 'award__meta');
+        meta.appendChild(txt('span', 'award__year', p + '.nam', 'Năm'));
+        meta.appendChild(el('span', 'dot', '·'));
+        meta.appendChild(txt('span', '', p + '.toChuc', 'Cuộc thi / đơn vị trao giải'));
+        body.appendChild(meta);
+        if (!editing && m.link) {
+          var a = el('a', 'credit__link'); a.href = m.link; a.target = '_blank'; a.rel = 'noopener';
+          a.appendChild(el('span', '', 'Xem')); a.insertAdjacentHTML('beforeend', icon('arrow'));
+          body.appendChild(a);
+          body.appendChild(el('p', 'print-only muted small', m.link));
+        }
+        row.appendChild(body);
+        if (editing) {
+          row.appendChild(urlField(p + '.link', 'Link dẫn chứng (không bắt buộc)', 'Bài báo, video nhận giải, giấy chứng nhận trên Drive…'));
+          row.appendChild(itemTools('giaiThuong.muc', i, 'giải thưởng'));
+        }
+        ar.appendChild(row);
+      });
+      aw.appendChild(ar);
+      if (editing) aw.appendChild(addBtn('Thêm giải thưởng', function () {
+        list('giaiThuong.muc').push({ ten: '[Tên giải]', nam: '[Năm]', toChuc: '[Cuộc thi / đơn vị trao giải]', link: '' });
+      }));
+      main.appendChild(aw);
+    }
+
     /* ----- Showreel ----- */
     var sr = section('showreel', 'showreel', { isEmpty: function (c) { return !c.link; } });
     if (sr) {
@@ -572,6 +628,42 @@
         list('vocalProd.muc').push({ ten: '[Tên bài]', ngheSi: '[Nghệ sĩ]', vaiTro: '[Vai trò]', nam: '[Năm]', anhBia: '', link: '' });
       }));
       main.appendChild(vp);
+    }
+
+    /* ----- Sân khấu ----- */
+    var st = section('sanKhau', 'san-khau', { isEmpty: function (c) { return !(c.muc || []).length; } });
+    if (st) {
+      var gst = el('div', 'grid-3 stages');
+      list('sanKhau.muc').forEach(function (m, i) {
+        var p = 'sanKhau.muc.' + i;
+        var c = el('div', 'stage item');
+        var ph = el('div', 'stage__photo');
+        ph.appendChild(slot(p + '.anh', 'Ảnh sân khấu'));
+        c.appendChild(ph);
+        c.appendChild(txt('span', 'credit__role', p + '.vaiTro', 'Vai trò'));
+        c.appendChild(txt('div', 'song__name', p + '.ten', 'Tên sự kiện / show'));
+        var meta = el('div', 'song__meta');
+        meta.appendChild(txt('span', '', p + '.diaDiem', 'Địa điểm'));
+        meta.appendChild(el('span', 'dot', '·'));
+        meta.appendChild(txt('span', '', p + '.nam', 'Năm'));
+        c.appendChild(meta);
+        if (!editing && m.link) {
+          var a = el('a', 'credit__link'); a.href = m.link; a.target = '_blank'; a.rel = 'noopener';
+          a.appendChild(el('span', '', 'Xem video')); a.insertAdjacentHTML('beforeend', icon('arrow'));
+          c.appendChild(a);
+          c.appendChild(el('p', 'print-only muted small', m.link));
+        }
+        if (editing) {
+          c.appendChild(urlField(p + '.link', 'Link video biểu diễn (không bắt buộc)', 'YouTube, TikTok, Facebook, Drive…'));
+          c.appendChild(itemTools('sanKhau.muc', i, 'sân khấu'));
+        }
+        gst.appendChild(c);
+      });
+      st.appendChild(gst);
+      if (editing) st.appendChild(addBtn('Thêm sân khấu', function () {
+        list('sanKhau.muc').push({ ten: '[Tên sự kiện / show]', diaDiem: '[Địa điểm]', nam: '[Năm]', vaiTro: '[Hát chính / khách mời / hát bè…]', anh: '', link: '' });
+      }));
+      main.appendChild(st);
     }
 
     /* ----- Demo ----- */
@@ -759,12 +851,13 @@
         pdf.href = L.filePdf; pdf.setAttribute('download', '');
         box.appendChild(pdf);
       }
-      if (editing) box.appendChild(urlField('lienHe.filePdf', 'File PDF hồ sơ', 'vd ho-so-NEENEE.pdf (trống = ẩn nút tải)'));
+      if (editing) box.appendChild(urlField('lienHe.filePdf', 'File PDF hồ sơ', 'vd ho-so.pdf (trống = ẩn nút tải)'));
       lh.appendChild(box);
       main.appendChild(lh);
     }
 
     buildMenu();
+    fitMenu();
     reveal();
     window.scrollTo(0, y);
   }
@@ -792,6 +885,15 @@
     }, { rootMargin: '-45% 0px -50% 0px' });
     links.forEach(function (l) { if (l.sec) io.observe(l.sec); });
   }
+  // Menu nhiều mục mà không đủ chỗ trên một hàng thì tự gập vào nút "Menu"
+  function fitMenu() {
+    var bar = document.querySelector('.topbar');
+    var nav = $('menu');
+    bar.classList.remove('compact');
+    if (window.innerWidth > 1100 && nav.scrollWidth > nav.clientWidth + 2) bar.classList.add('compact');
+  }
+  var fitT;
+  window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fitMenu, 120); });
 
 
   /* ---------- sao chép nhanh ---------- */
@@ -1150,7 +1252,7 @@
       clearTimeout(resetArmed); resetArmed = null;
       btnReset.querySelector('span').textContent = 'Bỏ bản nháp'; btnReset.classList.remove('is-warn');
       try { localStorage.setItem(BACKUP_KEY, JSON.stringify(DATA)); localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-      DATA = clone(BASE); usingDraft = false; editing = false;
+      DATA = withDefaults(clone(BASE)); usingDraft = false; editing = false;
       render(); syncTools();
       say('Đã bỏ bản nháp. Lỡ tay thì bấm "Khôi phục bản nháp" để lấy lại.', 6000);
     });

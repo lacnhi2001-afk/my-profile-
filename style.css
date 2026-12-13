@@ -380,3 +380,26 @@ main:focus{outline:none}
 .lightbox__next{right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%)}
 .lightbox__count{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));margin:0;text-align:center;color:rgba(255,255,255,.8);font-size:14px}
 @media print{.reveal{opacity:1!important;transform:none!important;transition:none!important}.skip,.copy-btn,.photo__open{display:none!important}}
+
+/* Menu tự gập khi nhiều mục (màn hình lớn) */
+.topbar.compact .menu-btn{display:inline-flex}
+.topbar.compact .menu{display:none;position:absolute;top:100%;right:0;left:auto;width:min(360px,100%);flex-direction:column;gap:2px;padding:8px 12px 12px;background:var(--nen);border:1px solid var(--vien);border-top:0;border-radius:0 0 16px 16px;box-shadow:0 12px 24px rgba(30,29,34,.08)}
+.topbar.compact .menu.open{display:flex}
+.topbar.compact .menu a{min-height:44px;font-size:16px}
+
+/* ===== Giải thưởng ===== */
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.award{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:18px 20px;border:1px solid var(--vien);border-radius:16px;background:#fff}
+.award__icon{flex:none;width:44px;height:44px;border-radius:999px;background:#F4EEDF;color:#9A7B3C;display:flex;align-items:center;justify-content:center}
+.award__icon svg{width:22px;height:22px}
+.award__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.award__name{font-size:17px;font-weight:600}
+.award__meta{font-size:14px;color:var(--chu-phu);display:flex;flex-wrap:wrap;gap:6px}
+.award__year{color:var(--nhan);font-weight:600}
+body.editing .award{padding-right:96px}
+
+/* ===== Sân khấu ===== */
+.stage{display:flex;flex-direction:column;gap:8px}
+.stage__photo{aspect-ratio:4/3;border-radius:16px;overflow:hidden;margin-bottom:4px}
+.stage .credit__role{margin-top:4px}
+@media print{.award,.stage{break-inside:avoid}.awards{grid-template-columns:repeat(2,1fr)}.grid-3.stages{grid-template-columns:repeat(3,1fr)}}
