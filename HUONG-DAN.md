@@ -8,6 +8,7 @@
 | `index.html`, `app.js` | Khung và code. Không cần đụng vào. |
 | `images/` | Bỏ ảnh vào đây (chân dung, ảnh bìa, ảnh gallery). |
 | `demos/` | Bỏ file demo mp3 vào đây (nếu không dùng SoundCloud). |
+| `videos/` | Bỏ clip mp4 vào đây (nếu không dùng link TikTok/Instagram/YouTube). |
 
 ## Sửa nội dung
 1. Mở `content.js` bằng Notepad, VS Code hoặc sửa thẳng trên GitHub (nút bút chì).
@@ -21,15 +22,23 @@ Mẹo: sau khi sửa, mở `index.html` trên máy để xem trước. Nếu tra
 ## Thanh công cụ góc dưới bên phải
 | Nút | Tác dụng |
 |---|---|
-| **Xuất PDF** | Mở hộp in của trình duyệt → chọn *Lưu dưới dạng PDF* (Save as PDF). Bản PDF tự bỏ menu, nút bấm, trình phát; khổ A4. Nhớ bật *Đồ họa nền / Background graphics* để giữ màu nền. |
-| **Sửa trực tiếp** | Bấm vào chữ bất kỳ để sửa, bấm vào ô ảnh để chọn ảnh mới. Bấm **Xong** khi sửa xong. Bản sửa tự lưu nháp trên trình duyệt của máy đó. |
-| **Lưu bản sửa** | Tải về file `content.js` mới. Thay file cũ trong thư mục web bằng file này (và chép ảnh mới vào `images/`) rồi upload lên thì mới lưu hẳn. |
-| **Khóa chỉnh sửa** | Tải về `content.js` bản khóa. Upload file này lên thì người xem chỉ còn thấy nút Xuất PDF, không thấy nút sửa. |
+| **Xuất PDF** | Mở hộp in → chọn *Lưu dưới dạng PDF*. Nhớ bật *Đồ họa nền*. Bản PDF tự bỏ menu, nút, trình phát; video/clip được thay bằng link. |
+| **Sửa trực tiếp** | Bật chế độ sửa (xem bên dưới). Bấm **Xong** khi sửa xong. |
+| **Lưu bản sửa** | Tải về `content.js` mới. Thay file cũ (giữ đúng tên `content.js`) rồi upload lên thì mới lưu hẳn. |
+| **Bỏ bản nháp** | Xoá các chỗ đã sửa trên máy, quay về đúng nội dung trong `content.js`. |
+| **Khoá chỉnh sửa** | Tải về `content.js` bản khoá. Upload lên thì người xem chỉ thấy nút Xuất PDF. Muốn sửa lại: thêm `?mo-khoa` vào cuối link. |
 
-Lưu ý:
-- Người khác bấm "Sửa trực tiếp" (khi chưa khóa) cũng **chỉ sửa được trên máy của họ**, không đổi được web thật. Web chỉ đổi khi bạn upload file mới. Khóa là để người xem không thấy các nút sửa, trang gọn và chuyên nghiệp hơn.
-- Đang khóa mà muốn sửa tiếp: mở link có thêm `?mo-khoa`, ví dụ `index.html?mo-khoa` hoặc `https://.../neenee-portfolio/?mo-khoa`.
-- Link mạng xã hội, link bài hát, file demo và mã YouTube vẫn sửa trong `content.js`.
+## Trong chế độ sửa
+- **Chữ:** bấm vào chữ có viền nét đứt để sửa.
+- **Ảnh:** bấm vào ô ảnh → chọn ảnh trên máy. Nhớ chép file ảnh đó vào thư mục `images/` khi upload.
+- **Link / video:** dán link vào ô *Link*, hoặc kéo thả link vào ô video. Nhận được: YouTube (cả Shorts), TikTok, Instagram Reels, Google Drive, SoundCloud, Spotify, file `.mp4`.
+- **Thêm / xoá / đổi thứ tự:** nút **+ Thêm…** dưới mỗi phần, nút **×** để xoá, **↑** để đưa lên trước.
+- **Ẩn cả phần:** nút **Ẩn phần này** ở đầu mỗi phần (phần đó và nút trên menu cùng ẩn). Bấm **Hiện lại phần này** để bật lại.
+- **Tên trên menu:** sửa ở ô cạnh nút ẩn; để trống thì phần đó không có trên menu.
+- **Demo / clip từ máy:** nút *Chọn file nhạc* / *Chọn file video*, rồi chép file vào `demos/` / `videos/` khi upload. GitHub upload qua web giới hạn 25MB/file, nên clip nhảy nên để trên TikTok / Instagram / YouTube / Google Drive rồi dán link.
+- **Google Drive:** nhớ chia sẻ file ở chế độ *Bất kỳ ai có link đều xem được* thì người khác mới xem được.
+
+Người khác bấm sửa (khi chưa khoá) cũng chỉ thay đổi trên máy họ, không đổi được web thật.
 
 ## Kích thước ảnh gợi ý
 - Chân dung chính: dọc 4:5, ví dụ 1200×1500
