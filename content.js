@@ -10,7 +10,7 @@ window.SITE = {
   "dauTrang": {
     "dongNho": "PROFILE ",
     "moTa": "",
-    "anhChanDung": "images/1792249968799-284312785107724068-3790693664122730829-4f5755f0b6dda15e64644384ab5a497a.jpg",
+    "anhChanDung": "images/1792249968799-284312785107724068-3790693664122730829-4f5755f0b6dda15e64644384ab5a497a-2.jpg",
     "nutChinh": "Nghe giọng hát",
     "nutPhu": "Liên hệ"
   },
@@ -63,7 +63,7 @@ window.SITE = {
       {
         "ten": "GIẤC DU MIÊN - 2pillz x NeeNee x GREY D",
         "nam": "2025",
-        "anhBia": "images/maxresdefault.jpg",
+        "anhBia": "images/maxresdefault-2.jpg",
         "links": [
           {
             "ten": "YouTube",
@@ -71,15 +71,15 @@ window.SITE = {
           }
         ],
         "anhBiaKhung": {
-          "x": 3,
-          "y": 28,
+          "x": 0,
+          "y": 32,
           "z": 1
         }
       },
       {
         "ten": "CHỈ MỘT CÂU THẦN CHÚ - 2pillz x NeeNee",
         "nam": "2025",
-        "anhBia": "images/maxresdefault (1).jpg",
+        "anhBia": "images/maxresdefault-1.jpg",
         "links": [
           {
             "ten": "YouTube",
@@ -90,34 +90,24 @@ window.SITE = {
       {
         "ten": "WEAN - KHÔNG TIN VÀO ANH THÌ ANH ĐÂY TIN VÀO AI ",
         "nam": "2026",
-        "anhBia": "images/wean-khong-tin-vao-anh-thi-anh-day-tin-vao-ai-tinh-ha-say-hi-performance.webp",
+        "anhBia": "images/wean-khong-tin-vao-anh-thi-anh-day-tin-vao-ai-tinh-ha-say-hi-performance-2.webp",
         "links": [
           {
             "ten": "YouTube",
             "url": "https://www.youtube.com/watch?v=oprrGBJF8M0&list=RDoprrGBJF8M0&start_radio=1"
           }
-        ],
-        "anhBiaKhung": {
-          "x": 42,
-          "y": 20,
-          "z": 1
-        }
+        ]
       },
       {
         "ten": "Tết Thảnh Thơi - Nhạc Tết 2026 | Vincom x GiunDra x NeeNee",
         "nam": "2025",
-        "anhBia": "images/th (3).jpg",
+        "anhBia": "images/th-3.jpg",
         "links": [
           {
             "ten": "YouTube",
             "url": "https://www.youtube.com/watch?v=DfAX1Cn3P6s&list=RDDfAX1Cn3P6s&start_radio=1"
           }
-        ],
-        "anhBiaKhung": {
-          "x": 0,
-          "y": 32,
-          "z": 1
-        }
+        ]
       }
     ]
   },
@@ -132,7 +122,7 @@ window.SITE = {
         "ngheSi": "Weibo Gala 2026",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2026",
-        "anhBia": "images/th.jpg",
+        "anhBia": "images/th-2.jpg",
         "link": "https://www.youtube.com/watch?v=ESRipqOQoEg&list=RDESRipqOQoEg&start_radio=1"
       },
       {
@@ -140,19 +130,24 @@ window.SITE = {
         "ngheSi": "(OST Chị Chị Em Em 3) ",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2026",
-        "anhBia": "images/th (1).jpg",
-        "link": "https://www.youtube.com/watch?v=4m5Jb-GpWJw&list=RD4m5Jb-GpWJw&start_radio=1"
+        "anhBia": "images/th-1.jpg",
+        "link": "https://www.youtube.com/watch?v=4m5Jb-GpWJw&list=RD4m5Jb-GpWJw&start_radio=1",
+        "anhBiaKhung": {
+          "x": 25,
+          "y": 43,
+          "z": 1
+        }
       },
       {
         "ten": "RAYEON - TẠM BIỆT (ft. HENRII) ",
         "ngheSi": "Single",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2026",
-        "anhBia": "images/th (2).jpg",
+        "anhBia": "images/th-2-2.jpg",
         "link": "https://www.youtube.com/watch?v=2bc_C7WLxrs&list=RD2bc_C7WLxrs&start_radio=1",
         "anhBiaKhung": {
           "x": 0,
-          "y": 41,
+          "y": 20,
           "z": 1
         }
       },
@@ -161,7 +156,7 @@ window.SITE = {
         "ngheSi": "Single",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2026",
-        "anhBia": "images/OIP (2).webp",
+        "anhBia": "images/oip-2.webp",
         "link": "https://www.youtube.com/watch?v=alBWLt46z8I&list=RDalBWLt46z8I&start_radio=1"
       },
       {
@@ -169,26 +164,21 @@ window.SITE = {
         "ngheSi": "Single",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2025",
-        "anhBia": "images/OIP.webp",
-        "link": "https://www.youtube.com/watch?v=Yr9vUDj36do&list=RDYr9vUDj36do&start_radio=1",
-        "anhBiaKhung": {
-          "x": 100,
-          "y": 0,
-          "z": 1
-        }
+        "anhBia": "images/oip.webp",
+        "link": "https://www.youtube.com/watch?v=Yr9vUDj36do&list=RDYr9vUDj36do&start_radio=1"
       },
       {
         "ten": "THẾ GIAN MUÔN MÀU | DIỆP LÂM ANH & GIUNDRA",
         "ngheSi": "Single",
         "vaiTro": "[Vocal Prod/Backing vocal]",
         "nam": "2024",
-        "anhBia": "images/OIP (1).webp",
+        "anhBia": "images/oip-1.webp",
         "link": "https://www.youtube.com/watch?v=USr7-ayTRmI&list=RDUSr7-ayTRmI&start_radio=1"
       },
       {
         "ten": "More Upcoming!",
         "ngheSi": "",
-        "vaiTro": "Vai ",
+        "vaiTro": "",
         "nam": "",
         "anhBia": "",
         "link": ""
@@ -227,7 +217,7 @@ window.SITE = {
     "an": false,
     "menu": "Dance",
     "tieuDe": "Clip nhảy",
-    "ghiChu": "[Vũ đạo, cover dance, biểu diễn sân khấu]",
+    "ghiChu": "",
     "clip": [
       {
         "tieuDe": "Standing Next To you/3D - Dance cover",
@@ -241,15 +231,15 @@ window.SITE = {
     "tieuDe": "Hình ảnh",
     "anh": [
       {
-        "file": "images/img-9370.jpg",
+        "file": "images/img-9370-2.jpg",
         "nhan": "Toàn thân"
       },
       {
-        "file": "images/1792249967918-284312785107724068-3790693664122730829-6d07e19605fc48f1564b692fe64f2d0b.jpg",
+        "file": "images/1792249967918-284312785107724068-3790693664122730829-6d07e19605fc48f1564b692fe64f2d0b-2.jpg",
         "nhan": "Nửa người"
       },
       {
-        "file": "images/480305095-609984668305269-8630847402616696381-n.jpg",
+        "file": "images/480305095-609984668305269-8630847402616696381-n-2.jpg",
         "nhan": "Trên sân khấu"
       }
     ]
