@@ -1,142 +1,319 @@
-/* =====================================================================
-   NỘI DUNG TRANG
-   ---------------------------------------------------------------------
-   Cách dễ nhất: mở web → bấm "Sửa trực tiếp" → sửa, thêm, xoá ngay trên
-   trang → bấm "Lưu bản sửa" để tải file content.js mới về thay file này.
-
-   Sửa tay file này cũng được:
-   • Chữ: sửa phần trong dấu ngoặc kép "..."
-   • Ảnh: "images/ten-anh.jpg" (file nằm trong thư mục images/)
-   • Link: dán nguyên link (YouTube, TikTok, Instagram, Google Drive,
-     SoundCloud, Spotify…)
-   • an: true  → ẩn cả phần đó (kèm nút trên menu)
-   • menu: ""  → phần đó không có nút trên menu
-   ===================================================================== */
+/* NỘI DUNG TRANG – bản đã khoá chỉnh sửa
+   Dán đè toàn bộ file content.js trên GitHub bằng nội dung này. Hướng dẫn: HUONG-DAN.md */
 
 window.SITE = {
-
-  /* false: có thanh Sửa / Lưu / Khoá.  true: người xem chỉ thấy nút Xuất PDF.
-     Đang khoá muốn sửa tiếp: mở link có thêm ?mo-khoa ở cuối. */
-  khoaChinhSua: false,
-  hienNutXuatPdf: true,
-
-  tenNgheSi: "NEENEE",
-  tieuDeTab: "NEENEE – Ca sĩ · Vocalist",
-  namBanQuyen: "2026",
-
-  dauTrang: {
-    dongNho: "Ca sĩ · Vocalist",
-    moTa: "[Một câu về chất giọng và màu sắc âm nhạc của bạn]",
-    anhChanDung: "",
-    nutChinh: "Nghe giọng hát",
-    nutPhu: "Liên hệ"
+  "khoaChinhSua": true,
+  "hienNutXuatPdf": true,
+  "tenNgheSi": "NEENEE",
+  "tieuDeTab": "NEENEE – Ca sĩ · Vocalist",
+  "namBanQuyen": "2026",
+  "dauTrang": {
+    "dongNho": "PROFILE ",
+    "moTa": "",
+    "anhChanDung": "images/1792249968799-284312785107724068-3790693664122730829-4f5755f0b6dda15e64644384ab5a497a.jpg",
+    "nutChinh": "Nghe giọng hát",
+    "nutPhu": "Liên hệ"
   },
-
-  thongTin: {
-    an: false,
-    muc: [
-      { nhan: "Chiều cao",      giaTri: "[— cm]" },
-      { nhan: "Quãng giọng",    giaTri: "[A2 – E5]" },
-      { nhan: "Dòng nhạc",      giaTri: "[Pop / R&B]" },
-      { nhan: "Hát được tiếng", giaTri: "[Việt, Anh]" },
-      { nhan: "Khu vực",        giaTri: "[TP.HCM]" },
-      { nhan: "Hoạt động từ",   giaTri: "2019" }
+  "thongTin": {
+    "an": false,
+    "muc": [
+      {
+        "nhan": "Chiều cao",
+        "giaTri": "160 cm"
+      },
+      {
+        "nhan": "Dòng nhạc",
+        "giaTri": "Pop, R&B, Ballad,..."
+      },
+      {
+        "nhan": "Hát được tiếng",
+        "giaTri": "Việt, Anh, Hàn, Nhật"
+      },
+      {
+        "nhan": "Khu vực",
+        "giaTri": "TP.HCM"
+      }
     ]
   },
-
-  gioiThieu: {
-    an: false, menu: "Giới thiệu",
-    tieuDe: "Giới thiệu",
-    noiDung: "[3–4 câu: bạn là ai, bắt đầu từ đâu, đã làm gì nổi bật, đang muốn hướng tới vai trò/dự án gì.]",
-    kyNang: ["[Hát live]", "[Thu phòng thu]", "[Vocal producer]", "[Bè / back vocal]", "[Nhảy]"]
-  },
-
-  showreel: {
-    an: false, menu: "",
-    tieuDe: "Showreel",
-    ghiChu: "[Video 1–2 phút ghép các đoạn hay nhất]",
-    link: ""                       // dán link YouTube / Google Drive / TikTok…
-  },
-
-  amNhac: {
-    an: false, menu: "Âm nhạc",
-    tieuDe: "Âm nhạc đã phát hành",
-    bai: [
-      { ten: "[Tên bài 1]", nam: "[Năm]", anhBia: "",
-        links: [ { ten: "Spotify", url: "" }, { ten: "YouTube", url: "" } ] },
-      { ten: "[Tên bài 2]", nam: "[Năm]", anhBia: "",
-        links: [ { ten: "Spotify", url: "" }, { ten: "YouTube", url: "" } ] },
-      { ten: "[Tên bài 3]", nam: "[Năm]", anhBia: "",
-        links: [ { ten: "Spotify", url: "" }, { ten: "YouTube", url: "" } ] }
+  "gioiThieu": {
+    "an": false,
+    "menu": "Giới thiệu",
+    "tieuDe": "Giới thiệu",
+    "noiDung": "",
+    "kyNang": [
+      "Vocal",
+      "Vocal Producer",
+      "Backing Vocal",
+      "Dance",
+      "Sáng tác"
     ]
   },
-
-  vocalProd: {
-    an: false, menu: "Vocal producer",
-    tieuDe: "Vocal producer & Backing vocal",
-    ghiChu: "[Các dự án đã sản xuất giọng hát, hát bè, back vocal]",
-    muc: [
-      { ten: "[Tên bài]", ngheSi: "[Nghệ sĩ]", vaiTro: "[Vocal producer]",          nam: "[Năm]", anhBia: "", link: "" },
-      { ten: "[Tên bài]", ngheSi: "[Nghệ sĩ]", vaiTro: "[Backing vocal]",           nam: "[Năm]", anhBia: "", link: "" },
-      { ten: "[Tên bài]", ngheSi: "[Nghệ sĩ]", vaiTro: "[Bè / sắp xếp bè]",         nam: "[Năm]", anhBia: "", link: "" }
+  "showreel": {
+    "an": true,
+    "menu": "",
+    "tieuDe": "Showreel",
+    "ghiChu": "[Video 1–2 phút ghép các đoạn hay nhất]",
+    "link": ""
+  },
+  "amNhac": {
+    "an": false,
+    "menu": "Âm nhạc",
+    "tieuDe": "Sản phẩm/Collaboration",
+    "bai": [
+      {
+        "ten": "GIẤC DU MIÊN - 2pillz x NeeNee x GREY D",
+        "nam": "2025",
+        "anhBia": "images/maxresdefault.jpg",
+        "links": [
+          {
+            "ten": "YouTube",
+            "url": "https://www.youtube.com/watch?v=pWjRPFFMq70&list=RDpWjRPFFMq70&start_radio=1"
+          }
+        ],
+        "anhBiaKhung": {
+          "x": 3,
+          "y": 28,
+          "z": 1
+        }
+      },
+      {
+        "ten": "CHỈ MỘT CÂU THẦN CHÚ - 2pillz x NeeNee",
+        "nam": "2025",
+        "anhBia": "images/maxresdefault (1).jpg",
+        "links": [
+          {
+            "ten": "YouTube",
+            "url": "https://www.youtube.com/watch?v=RMcwuKcvHOE&list=RDRMcwuKcvHOE&start_radio=1"
+          }
+        ]
+      },
+      {
+        "ten": "WEAN - KHÔNG TIN VÀO ANH THÌ ANH ĐÂY TIN VÀO AI ",
+        "nam": "2026",
+        "anhBia": "images/wean-khong-tin-vao-anh-thi-anh-day-tin-vao-ai-tinh-ha-say-hi-performance.webp",
+        "links": [
+          {
+            "ten": "YouTube",
+            "url": "https://www.youtube.com/watch?v=oprrGBJF8M0&list=RDoprrGBJF8M0&start_radio=1"
+          }
+        ],
+        "anhBiaKhung": {
+          "x": 42,
+          "y": 20,
+          "z": 1
+        }
+      },
+      {
+        "ten": "Tết Thảnh Thơi - Nhạc Tết 2026 | Vincom x GiunDra x NeeNee",
+        "nam": "2025",
+        "anhBia": "images/th (3).jpg",
+        "links": [
+          {
+            "ten": "YouTube",
+            "url": "https://www.youtube.com/watch?v=DfAX1Cn3P6s&list=RDDfAX1Cn3P6s&start_radio=1"
+          }
+        ],
+        "anhBiaKhung": {
+          "x": 0,
+          "y": 32,
+          "z": 1
+        }
+      }
     ]
   },
-
-  demo: {
-    an: false, menu: "Demo",
-    tieuDe: "Demo giọng hát",
-    ghiChu: "Chỉ nghe trực tiếp · đoạn ngắn · không tải về",
-    bai: [
-      // link: "demos/ten-file.mp3" hoặc link SoundCloud private / Google Drive
-      { ten: "[Tên demo 1]", ghiChu: "[Dòng nhạc · cover / sáng tác]", link: "" },
-      { ten: "[Tên demo 2]", ghiChu: "[Dòng nhạc · cover / sáng tác]", link: "" },
-      { ten: "[Tên demo 3]", ghiChu: "[Hát live / acoustic]",          link: "" }
+  "vocalProd": {
+    "an": false,
+    "menu": "Vocal Prod",
+    "tieuDe": "Vocal producer / Backing vocal",
+    "ghiChu": "[Các dự án đã sản xuất giọng hát, hát bè, back vocal]",
+    "muc": [
+      {
+        "ten": "Chi Pu (芝芙) - “CHƯA BAO GIỜ” (从未) | ",
+        "ngheSi": "Weibo Gala 2026",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2026",
+        "anhBia": "images/th.jpg",
+        "link": "https://www.youtube.com/watch?v=ESRipqOQoEg&list=RDESRipqOQoEg&start_radio=1"
+      },
+      {
+        "ten": "Chi Pu (芝芙) | SAO EM CÒN? ",
+        "ngheSi": "(OST Chị Chị Em Em 3) ",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2026",
+        "anhBia": "images/th (1).jpg",
+        "link": "https://www.youtube.com/watch?v=4m5Jb-GpWJw&list=RD4m5Jb-GpWJw&start_radio=1"
+      },
+      {
+        "ten": "RAYEON - TẠM BIỆT (ft. HENRII) ",
+        "ngheSi": "Single",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2026",
+        "anhBia": "images/th (2).jpg",
+        "link": "https://www.youtube.com/watch?v=2bc_C7WLxrs&list=RD2bc_C7WLxrs&start_radio=1",
+        "anhBiaKhung": {
+          "x": 0,
+          "y": 41,
+          "z": 1
+        }
+      },
+      {
+        "ten": "NAOMI - cuộc gọi làm phiền",
+        "ngheSi": "Single",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2026",
+        "anhBia": "images/OIP (2).webp",
+        "link": "https://www.youtube.com/watch?v=alBWLt46z8I&list=RDalBWLt46z8I&start_radio=1"
+      },
+      {
+        "ten": "SAU ĐÔI MẮT CƯỜI | HÒA MINZY x RHYDER",
+        "ngheSi": "Single",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2025",
+        "anhBia": "images/OIP.webp",
+        "link": "https://www.youtube.com/watch?v=Yr9vUDj36do&list=RDYr9vUDj36do&start_radio=1",
+        "anhBiaKhung": {
+          "x": 100,
+          "y": 0,
+          "z": 1
+        }
+      },
+      {
+        "ten": "THẾ GIAN MUÔN MÀU | DIỆP LÂM ANH & GIUNDRA",
+        "ngheSi": "Single",
+        "vaiTro": "[Vocal Prod/Backing vocal]",
+        "nam": "2024",
+        "anhBia": "images/OIP (1).webp",
+        "link": "https://www.youtube.com/watch?v=USr7-ayTRmI&list=RDUSr7-ayTRmI&start_radio=1"
+      },
+      {
+        "ten": "More Upcoming!",
+        "ngheSi": "",
+        "vaiTro": "Vai ",
+        "nam": "",
+        "anhBia": "",
+        "link": ""
+      }
     ]
   },
-
-  nhay: {
-    an: false, menu: "Dance",
-    tieuDe: "Clip nhảy",
-    ghiChu: "[Vũ đạo, cover dance, biểu diễn sân khấu]",
-    clip: [
-      // link: TikTok, Instagram Reels, YouTube (Shorts), Google Drive, hoặc "videos/ten-file.mp4"
-      { tieuDe: "[Tên clip 1]", link: "" },
-      { tieuDe: "[Tên clip 2]", link: "" },
-      { tieuDe: "[Tên clip 3]", link: "" }
+  "demo": {
+    "an": false,
+    "menu": "Sáng tác",
+    "tieuDe": "Một vài demo sáng tác ",
+    "ghiChu": "Chỉ nghe trực tiếp · đoạn ngắn · không tải về",
+    "bai": [
+      {
+        "ten": "Let you have it (English) - Real voice ",
+        "ghiChu": "Orchestral",
+        "link": "https://drive.google.com/file/d/1YztB8jITUF1TkxasnkMKsRnLHQG1xLUn/view?usp=sharing"
+      },
+      {
+        "ten": "Đến bao giờ mới yêu? - AI voice",
+        "ghiChu": "Pop ",
+        "link": "https://drive.google.com/file/d/1XD8lq-ZYkJ5CmVd7rXV3_yoEfDpL0IQw/view?usp=sharing"
+      },
+      {
+        "ten": "Người lớn nhỏ bé - AI voice ",
+        "ghiChu": "Orchestral ",
+        "link": "https://drive.google.com/file/d/13KdAgX-3opELU7VVTG8_sQ_kggDdVSQ7/view?usp=sharing"
+      },
+      {
+        "ten": "Angel boi (English) - AI voice",
+        "ghiChu": "Tech House",
+        "link": "https://drive.google.com/file/d/1HE9gMAJRXos3obG3mAoKLkL08TO0GMSN/view?usp=sharing"
+      }
     ]
   },
-
-  hinhAnh: {
-    an: false, menu: "Hình ảnh",
-    tieuDe: "Hình ảnh",
-    anh: [
-      { file: "", nhan: "Toàn thân" },
-      { file: "", nhan: "Nửa người" },
-      { file: "", nhan: "Trên sân khấu" },
-      { file: "", nhan: "Phong cách khác" }
+  "nhay": {
+    "an": false,
+    "menu": "Dance",
+    "tieuDe": "Clip nhảy",
+    "ghiChu": "[Vũ đạo, cover dance, biểu diễn sân khấu]",
+    "clip": [
+      {
+        "tieuDe": "Standing Next To you/3D - Dance cover",
+        "link": "https://drive.google.com/file/d/1phJuvUTJMJj7AVKrNwWQF6d8ht9lzRlv/view?usp=sharing"
+      }
     ]
   },
-
-  mangXaHoi: {
-    an: false, menu: "Mạng xã hội",
-    tieuDe: "Mạng xã hội",
-    ghiChu: "",
-    kenh: [
-      { ten: "Instagram",  taiKhoan: "[@tên tài khoản]", follower: "[số người theo dõi]", url: "" },
-      { ten: "TikTok",     taiKhoan: "[@tên tài khoản]", follower: "[số người theo dõi]", url: "" },
-      { ten: "YouTube",    taiKhoan: "[@tên kênh]",      follower: "[số người đăng ký]",  url: "" },
-      { ten: "Facebook",   taiKhoan: "[tên trang]",      follower: "[số người theo dõi]", url: "" },
-      { ten: "Spotify",    taiKhoan: "[tên nghệ sĩ]",    follower: "[lượt nghe/tháng]",   url: "" },
-      { ten: "SoundCloud", taiKhoan: "[@tên tài khoản]", follower: "[số người theo dõi]", url: "" }
+  "hinhAnh": {
+    "an": false,
+    "menu": "Hình ảnh",
+    "tieuDe": "Hình ảnh",
+    "anh": [
+      {
+        "file": "images/img-9370.jpg",
+        "nhan": "Toàn thân"
+      },
+      {
+        "file": "images/1792249967918-284312785107724068-3790693664122730829-6d07e19605fc48f1564b692fe64f2d0b.jpg",
+        "nhan": "Nửa người"
+      },
+      {
+        "file": "images/480305095-609984668305269-8630847402616696381-n.jpg",
+        "nhan": "Trên sân khấu"
+      }
     ]
   },
-
-  lienHe: {
-    an: false, menu: "Liên hệ",
-    tieuDe: "Liên hệ",
-    email: "[email@...]",
-    nhanDienThoai: "Điện thoại / Zalo",
-    dienThoai: "[09xx xxx xxx]",
-    filePdf: ""                    // vd "ho-so-NEENEE.pdf"; trống thì ẩn nút
+  "mangXaHoi": {
+    "an": false,
+    "menu": "Mạng xã hội",
+    "tieuDe": "Mạng xã hội",
+    "ghiChu": "",
+    "kenh": [
+      {
+        "ten": "Instagram",
+        "taiKhoan": "@neenee.19201",
+        "follower": "1.959 followers",
+        "url": "https://www.instagram.com/neenee.19201/"
+      },
+      {
+        "ten": "YouTube",
+        "taiKhoan": "@fineneenee ",
+        "follower": "748 subs",
+        "url": "https://www.youtube.com/@fineneenee"
+      },
+      {
+        "ten": "Facebook",
+        "taiKhoan": "Ngô Cẩm ",
+        "follower": "4,4K followers",
+        "url": "https://www.facebook.com/ngytoii/"
+      }
+    ]
+  },
+  "lienHe": {
+    "an": false,
+    "menu": "Liên hệ",
+    "tieuDe": "Liên hệ",
+    "email": "camnguyet.forwork@gmail.com",
+    "nhanDienThoai": "Điện thoại / Zalo",
+    "dienThoai": "077 926 0109",
+    "filePdf": ""
+  },
+  "giaiThuong": {
+    "an": false,
+    "menu": "Giải thưởng",
+    "tieuDe": "Giải thưởng",
+    "ghiChu": "",
+    "muc": [
+      {
+        "ten": "Giải nhất Hạng mục Hát",
+        "nam": "2022",
+        "toChuc": "K-pop Lovers Festival ",
+        "link": "https://phunuvietnam.vn/ngo-cam-nguyet-gianh-giai-nhat-cuoc-thi-k-pop-lovers-festival-2022-2022051607340391.htm"
+      },
+      {
+        "ten": "Giải nhất Hạng mục Hát",
+        "nam": "2020",
+        "toChuc": "KCC KPOP COVER VIDEO CONTEST",
+        "link": "https://www.youtube.com/watch?v=G8L6AIiCxME&list=RDG8L6AIiCxME&start_radio=1"
+      }
+    ]
+  },
+  "sanKhau": {
+    "an": true,
+    "menu": "Sân khấu",
+    "tieuDe": "Sân khấu",
+    "ghiChu": "",
+    "muc": []
   }
 };
