@@ -42,6 +42,19 @@ Mẹo: sau khi sửa, mở `index.html` trên máy để xem trước. Nếu tra
 
 Người khác bấm sửa (khi chưa khoá) cũng chỉ thay đổi trên máy họ, không đổi được web thật.
 
+## Ảnh xem trước khi gửi link (Zalo, Messenger, Facebook…)
+1. Chuẩn bị 1 ảnh ngang **1200×630**, đặt tên `share.jpg`, upload vào thư mục `images/`.
+2. Trên GitHub mở `index.html` → bút chì → tìm dòng `og:image` và sửa `images/share.jpg` thành link đầy đủ, ví dụ
+   `https://ten-github.github.io/neenee-portfolio/images/share.jpg` → Commit.
+3. Hai dòng `description` và `og:description` ngay trên đó là câu mô tả hiện kèm link – sửa tuỳ ý.
+(Zalo/Facebook có thể lưu ảnh cũ vài ngày; trên Facebook dùng công cụ *Sharing Debugger* để làm mới.)
+
+## Tiện ích cho người xem
+- Bấm ảnh trong phần Hình ảnh để **xem toàn màn hình**; vuốt trái/phải (điện thoại) hoặc phím ← → (máy tính, remote TV) để chuyển ảnh.
+- Nút **Sao chép** cạnh email và số điện thoại.
+- Demo đang phát hiện tên bài trên **màn hình khoá điện thoại**, dừng/phát được từ tai nghe.
+- Dùng được hoàn toàn bằng bàn phím / remote (phím Tab, Enter, mũi tên).
+
 ## Web nhẹ, đỡ tốn data
 - Video (YouTube, TikTok, Instagram, Drive) và trình phát SoundCloud **chỉ tải khi người xem bấm nút phát**. Trước đó trang chỉ hiện ảnh xem trước rất nhẹ.
 - Ảnh tự nén khi gắn, chỉ tải khi cuộn tới.
