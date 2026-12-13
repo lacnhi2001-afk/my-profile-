@@ -24,13 +24,15 @@ Mẹo: sau khi sửa, mở `index.html` trên máy để xem trước. Nếu tra
 |---|---|
 | **Xuất PDF** | Mở hộp in → chọn *Lưu dưới dạng PDF*. Nhớ bật *Đồ họa nền*. Bản PDF tự bỏ menu, nút, trình phát; video/clip được thay bằng link. |
 | **Sửa trực tiếp** | Bật chế độ sửa (xem bên dưới). Bấm **Xong** khi sửa xong. |
-| **Lưu bản sửa** | Tải về `content.js` mới. Thay file cũ (giữ đúng tên `content.js`) rồi upload lên thì mới lưu hẳn. |
-| **Bỏ bản nháp** | Xoá các chỗ đã sửa trên máy, quay về đúng nội dung trong `content.js`. |
-| **Khoá chỉnh sửa** | Tải về `content.js` bản khoá. Upload lên thì người xem chỉ thấy nút Xuất PDF. Muốn sửa lại: thêm `?mo-khoa` vào cuối link. |
+| **Lưu bản sửa** | Mở bảng lưu. Bấm **Sao chép nội dung** → vào GitHub mở `content.js` → bút chì → Ctrl+A → Ctrl+V → Commit. (Hoặc bấm *Tải file content.js*; nếu máy cảnh báo file .js thì chọn *Giữ lại / Keep*.) |
+| **Bỏ bản nháp** | Bấm 2 lần để xác nhận. Trang quay về đúng nội dung trong `content.js`. Lỡ tay thì bấm **Khôi phục bản nháp**. |
+| **Khoá chỉnh sửa** | Mở bảng lưu với bản đã khoá; dán lên GitHub y như Lưu bản sửa. Người xem chỉ còn nút Xuất PDF. Trên máy bạn vẫn sửa bình thường, **bản nháp không bị xoá**. Muốn mở khoá web thật: mở link có thêm `?mo-khoa` ở cuối. |
 
 ## Trong chế độ sửa
 - **Chữ:** bấm vào chữ có viền nét đứt để sửa.
-- **Ảnh:** bấm vào ô ảnh → chọn ảnh trên máy. Nhớ chép file ảnh đó vào thư mục `images/` khi upload.
+- **Ảnh:** **kéo thả file ảnh thẳng vào ô** (hoặc bấm vào ô để chọn). Ảnh lớn được **tự nén** (tối đa 1600px, thường còn 150–400KB) và tải về một bản nhẹ, tên không dấu. Upload **bản đã nén đó** vào thư mục `images/`, không cần ảnh gốc.
+- **Căn khung ảnh:** bấm nút **Căn khung** ở góc trên bên trái ảnh → kéo ảnh để dời vị trí, kéo thanh **Phóng to** để zoom → bấm **Lưu khung**. *Đặt lại* để về giữa. Khung được lưu cùng nội dung, nên nhớ Lưu bản sửa lên GitHub như bình thường.
+- **Demo / clip:** cũng kéo thả file nhạc / video vào ô video hoặc dòng demo được.
 - **Link / video:** dán link vào ô *Link*, hoặc kéo thả link vào ô video. Nhận được: YouTube (cả Shorts), TikTok, Instagram Reels, Google Drive, SoundCloud, Spotify, file `.mp4`.
 - **Thêm / xoá / đổi thứ tự:** nút **+ Thêm…** dưới mỗi phần, nút **×** để xoá, **↑** để đưa lên trước.
 - **Ẩn cả phần:** nút **Ẩn phần này** ở đầu mỗi phần (phần đó và nút trên menu cùng ẩn). Bấm **Hiện lại phần này** để bật lại.
@@ -40,11 +42,16 @@ Mẹo: sau khi sửa, mở `index.html` trên máy để xem trước. Nếu tra
 
 Người khác bấm sửa (khi chưa khoá) cũng chỉ thay đổi trên máy họ, không đổi được web thật.
 
+## Web nhẹ, đỡ tốn data
+- Video (YouTube, TikTok, Instagram, Drive) và trình phát SoundCloud **chỉ tải khi người xem bấm nút phát**. Trước đó trang chỉ hiện ảnh xem trước rất nhẹ.
+- Ảnh tự nén khi gắn, chỉ tải khi cuộn tới.
+- Demo mp3 chỉ tải khi bấm phát.
+
 ## Kích thước ảnh gợi ý
 - Chân dung chính: dọc 4:5, ví dụ 1200×1500
 - Ảnh bìa bài hát: vuông, 800×800
 - Gallery: dọc 3:4, ví dụ 1200×1600
-- Nén ảnh (tinypng.com) cho web tải nhanh, mỗi ảnh nên dưới 500KB.
+- Gắn ảnh bằng nút trong chế độ sửa thì ảnh tự được nén, không cần làm gì thêm.
 
 ## Demo – lưu ý bảo mật
 - Trình phát trên trang không có nút tải, có chặn chuột phải, nhưng **file nào phát được trên web thì người rành kỹ thuật vẫn lấy được**.

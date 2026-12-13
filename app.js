@@ -129,40 +129,158 @@
     node.addEventListener('dragover', function (e) { e.preventDefault(); node.classList.add('drag-over'); });
     node.addEventListener('dragleave', function () { node.classList.remove('drag-over'); });
     node.addEventListener('drop', function (e) {
-      e.preventDefault(); node.classList.remove('drag-over');
+      e.preventDefault(); e.stopPropagation(); node.classList.remove('drag-over');
+      var f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) {
+        if (/^video\//.test(f.type)) return useFile(f, { folder: 'videos/', path: path });
+        if (/^audio\//.test(f.type)) return useFile(f, { folder: 'demos/', path: path });
+        return say('File này không phải video/nhạc. Ô này nhận link hoặc file video/nhạc.', 5000);
+      }
       var t = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
       if (t) { setPath(path, t.split('\n')[0].trim()); changed(); }
     });
   }
 
   /* ---------- ảnh ---------- */
+  function num(v, d) { v = parseFloat(v); return isNaN(v) ? d : v; }
+  function frameOf(path) {
+    var k = get(path + 'Khung') || {};
+    return { x: num(k.x, 50), y: num(k.y, 50), z: num(k.z, 1) };
+  }
+  function applyFrame(img, k) {
+    img.style.objectPosition = k.x + '% ' + k.y + '%';
+    img.style.transformOrigin = k.x + '% ' + k.y + '%';
+    img.style.transform = k.z > 1 ? 'scale(' + k.z + ')' : '';
+  }
   function slot(path, label) {
     var src = get(path) || '';
     var box = el('div', 'slot');
     box.setAttribute('data-label', label || '');
-    if (editing) { box.setAttribute('data-img-path', path); box.tabIndex = 0; box.title = 'Bấm để chọn ảnh'; }
+    if (editing) {
+      box.setAttribute('data-img-path', path);
+      box.tabIndex = 0;
+      box.title = 'Bấm hoặc kéo thả ảnh vào đây';
+      box.addEventListener('dragover', function (e) { e.preventDefault(); box.classList.add('drag-over'); });
+      box.addEventListener('dragleave', function () { box.classList.remove('drag-over'); });
+      box.addEventListener('drop', function (e) {
+        e.preventDefault(); e.stopPropagation(); box.classList.remove('drag-over');
+        var f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f && /^image\//.test(f.type)) useFile(f, { folder: 'images/', path: path });
+        else if (f) say('Ô này chỉ nhận file ảnh (jpg, png, webp…).', 5000);
+      });
+    }
     if (!src) { box.appendChild(el('span', 'slot__label', label)); return box; }
     var img = new Image();
     img.alt = label || '';
     img.loading = 'lazy';
+    img.decoding = 'async';
+    img.draggable = false;
     img.onerror = function () {
       box.classList.remove('has-img'); img.remove();
-      box.appendChild(el('span', 'slot__label', label + (editing ? ' (chưa thấy file ' + src + ' – nhớ chép vào thư mục images/)' : '')));
+      var fb = box.querySelector('.frame-btn'); if (fb) fb.remove();
+      box.appendChild(el('span', 'slot__label', label + (editing ? ' (chưa thấy file ' + src + ' – nhớ upload vào thư mục images/)' : '')));
     };
     img.src = preview[src] || src;
+    applyFrame(img, frameOf(path));
     box.classList.add('has-img');
     box.appendChild(img);
+    if (editing) {
+      var fb = el('button', 'edit-ui frame-btn');
+      fb.type = 'button';
+      fb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      fb.appendChild(el('span', '', 'Căn khung'));
+      fb.setAttribute('aria-label', 'Căn khung ảnh ' + (label || ''));
+      fb.addEventListener('click', function () { startFrame(box, img, path); });
+      box.appendChild(fb);
+    }
     return box;
   }
 
+  /* ---------- căn khung ảnh: kéo để dời, thanh trượt để phóng to ---------- */
+  var framing = null;
+  var fPanel = el('div', 'edit-ui frame-panel no-print');
+  fPanel.setAttribute('role', 'group');
+  fPanel.setAttribute('aria-label', 'Căn khung ảnh');
+  fPanel.innerHTML =
+    '<span class="frame-panel__hint">Kéo ảnh để căn vị trí</span>' +
+    '<label class="frame-panel__zoom"><span>Phóng to</span><input type="range" min="100" max="300" step="5" value="100"></label>' +
+    '<button type="button" class="edit-toggle" data-f="reset"><span>Đặt lại</span></button>' +
+    '<button type="button" class="tool tool--main" data-f="done"><span>Lưu khung</span></button>';
+  fPanel.hidden = true;
+  document.body.appendChild(fPanel);
+  var fZoom = fPanel.querySelector('input');
+  function startFrame(box, img, path) {
+    if (framing) endFrame();
+    var k = frameOf(path);
+    framing = { box: box, img: img, path: path, k: k };
+    box.classList.add('adjusting');
+    fZoom.value = Math.round(k.z * 100);
+    fPanel.hidden = false;
+    var drag = null;
+    function down(e) {
+      if (e.target.closest('.edit-ui')) return;
+      e.preventDefault();
+      drag = { x: e.clientX, y: e.clientY, kx: k.x, ky: k.y };
+      box.setPointerCapture(e.pointerId);
+    }
+    function move(e) {
+      if (!drag) return;
+      var r = box.getBoundingClientRect();
+      k.x = Math.max(0, Math.min(100, drag.kx - (e.clientX - drag.x) / r.width * 100 * 1.5 / k.z));
+      k.y = Math.max(0, Math.min(100, drag.ky - (e.clientY - drag.y) / r.height * 100 * 1.5 / k.z));
+      applyFrame(img, k);
+    }
+    function up() { drag = null; }
+    box.addEventListener('pointerdown', down);
+    box.addEventListener('pointermove', move);
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    framing.off = function () {
+      box.removeEventListener('pointerdown', down);
+      box.removeEventListener('pointermove', move);
+      box.removeEventListener('pointerup', up);
+      box.removeEventListener('pointercancel', up);
+    };
+    say('Kéo ảnh để căn vị trí, dùng thanh Phóng to để zoom. Xong bấm "Lưu khung".', 6000);
+  }
+  function endFrame() {
+    if (!framing) return;
+    var f = framing; framing = null;
+    f.off();
+    f.box.classList.remove('adjusting');
+    fPanel.hidden = true;
+    var k = f.k;
+    k.x = Math.round(k.x); k.y = Math.round(k.y); k.z = Math.round(k.z * 100) / 100;
+    if (k.x === 50 && k.y === 50 && k.z === 1) setPath(f.path + 'Khung', undefined);
+    else setPath(f.path + 'Khung', k);
+    saveDraft();
+  }
+  fZoom.addEventListener('input', function () {
+    if (!framing) return;
+    framing.k.z = fZoom.value / 100;
+    applyFrame(framing.img, framing.k);
+  });
+  fPanel.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-f]');
+    if (!b || !framing) return;
+    if (b.getAttribute('data-f') === 'reset') {
+      framing.k.x = 50; framing.k.y = 50; framing.k.z = 1; fZoom.value = 100;
+      applyFrame(framing.img, framing.k);
+    } else endFrame();
+  });
+
   /* ---------- nhận diện link video / nhạc ---------- */
+  function yt(id, tall) {
+    return { kind: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0', tall: tall, name: 'YouTube',
+      thumb: 'https://i.ytimg.com/vi/' + id + '/' + (tall ? 'hq2' : 'hqdefault') + '.jpg' };
+  }
   function parseVideo(link) {
     if (!link) return null;
     link = link.trim();
     var m;
-    if (/^[\w-]{11}$/.test(link)) return { kind: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + link + '?rel=0', tall: false, name: 'YouTube' };
-    if ((m = link.match(/youtube\.com\/shorts\/([\w-]{11})/))) return { kind: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0', tall: true, name: 'YouTube' };
-    if ((m = link.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/)([\w-]{11})/))) return { kind: 'iframe', src: 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0', tall: false, name: 'YouTube' };
+    if (/^[\w-]{11}$/.test(link)) return yt(link, false);
+    if ((m = link.match(/youtube\.com\/shorts\/([\w-]{11})/))) return yt(m[1], true);
+    if ((m = link.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/)([\w-]{11})/))) return yt(m[1], false);
     if ((m = link.match(/tiktok\.com\/.*\/video\/(\d+)/))) return { kind: 'iframe', src: 'https://www.tiktok.com/embed/v2/' + m[1], tall: true, name: 'TikTok' };
     if ((m = link.match(/instagram\.com\/(reel|reels|p|tv)\/([\w-]+)/))) return { kind: 'iframe', src: 'https://www.instagram.com/' + (m[1] === 'p' ? 'p' : 'reel') + '/' + m[2] + '/embed', tall: true, name: 'Instagram' };
     if ((m = link.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) return { kind: 'iframe', src: 'https://drive.google.com/file/d/' + m[1] + '/preview', tall: false, name: 'Google Drive' };
@@ -177,13 +295,26 @@
     if (!v) {
       box.appendChild(el('span', 'slot__label', editing ? (opts.empty || 'Kéo thả hoặc dán link video vào ô bên dưới') : (opts.empty || 'Video')));
     } else if (v.kind === 'iframe') {
-      var f = document.createElement('iframe');
-      f.src = v.src;
-      f.title = opts.title || 'Video';
-      f.loading = 'lazy';
-      f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-      f.allowFullscreen = true;
-      box.appendChild(f);
+      // Tiết kiệm data: chỉ hiện ảnh xem trước, bấm vào mới tải trình phát
+      var fac = el('button', 'facade');
+      fac.type = 'button';
+      fac.setAttribute('aria-label', 'Phát ' + (opts.title || 'video') + ' (' + v.name + ')');
+      if (v.thumb) {
+        var th = new Image(); th.src = v.thumb; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async';
+        fac.appendChild(th);
+      }
+      var pb = el('span', 'facade__play'); pb.innerHTML = icon('play'); fac.appendChild(pb);
+      fac.appendChild(el('span', 'facade__name', v.name + (editing ? ' · đã gắn link' : '')));
+      fac.addEventListener('click', function () {
+        if (editing) return;
+        var f = document.createElement('iframe');
+        f.src = v.src + (v.src.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1';
+        f.title = opts.title || 'Video';
+        f.allow = 'autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+        f.allowFullscreen = true;
+        box.replaceChild(f, fac);
+      });
+      box.appendChild(fac);
     } else if (v.kind === 'video') {
       var vd = document.createElement('video');
       vd.src = v.src; vd.controls = true; vd.preload = 'metadata'; vd.playsInline = true;
@@ -264,6 +395,7 @@
 
   /* ================= DỰNG TOÀN TRANG ================= */
   function render() {
+    if (framing) endFrame();
     var y = window.scrollY;
     audio.pause(); current = null;
     built = [];
@@ -443,13 +575,24 @@
         var sc = /soundcloud\.com/.test(link), gd = link.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
         if (sc || gd) {
           row.appendChild(info);
-          var f = document.createElement('iframe');
-          f.className = 'sc'; f.loading = 'lazy'; f.title = b.ten || 'Demo'; f.allow = 'autoplay';
-          f.src = sc ? 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(link) +
-            '&color=%238e5a70&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&download=false&sharing=false&buying=false'
+          var src = sc ? 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(link) +
+            '&color=%238e5a70&auto_play=true&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&download=false&sharing=false&buying=false'
             : 'https://drive.google.com/file/d/' + gd[1] + '/preview';
-          if (gd) f.classList.add('sc--drive');
-          row.appendChild(f);
+          var lb = el('button', 'play'); lb.type = 'button';
+          lb.innerHTML = icon('play');
+          lb.setAttribute('aria-label', 'Mở trình phát ' + (b.ten || 'demo'));
+          row.insertBefore(lb, info);
+          var hint = el('div', 'demo__src', sc ? 'SoundCloud' : 'Google Drive');
+          row.appendChild(hint);
+          (function (lb, hint, src, isDrive, title) {
+            lb.addEventListener('click', function () {
+              if (editing) return;
+              var f = document.createElement('iframe');
+              f.className = 'sc' + (isDrive ? ' sc--drive' : ''); f.title = title; f.allow = 'autoplay';
+              f.src = src;
+              lb.remove(); hint.replaceWith(f);
+            });
+          })(lb, hint, src, !!gd, b.ten || 'Demo');
         } else {
           var btn = el('button', 'play'); btn.type = 'button';
           var bar = el('div', 'bar'); var fill = el('div', 'bar__fill'); bar.appendChild(fill);
@@ -479,6 +622,7 @@
           pick.innerHTML = icon('music');
           pick.appendChild(el('span', '', 'Chọn file nhạc'));
           pick.addEventListener('click', function () { pickFile('audio/*', 'demos/', p + '.link'); });
+          dropLink(row, p + '.link');
           row.appendChild(urlField(p + '.link', 'File / link demo', 'demos/ten-file.mp3 hoặc link SoundCloud private / Google Drive', pick));
           row.appendChild(itemTools('demo.bai', i, 'demo'));
         }
@@ -637,14 +781,68 @@
     pickTarget = { folder: folder, path: path };
     picker.accept = accept; picker.value = ''; picker.click();
   }
-  picker.addEventListener('change', function () {
-    var f = picker.files && picker.files[0];
-    if (!f || !pickTarget) return;
-    var rel = pickTarget.folder + f.name;
+  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.round(n / 1024) + 'KB'; }
+  function saveBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.setAttribute('data-dl', '');
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  // Ảnh lớn được thu về tối đa 1600px, JPEG ~82% → nhẹ hơn nhiều mà vẫn nét
+  function compressImage(file, done) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var max = 1600, w = img.naturalWidth, h = img.naturalHeight;
+      if (file.size < 350 * 1024 && Math.max(w, h) <= max) { done(file, file.name, false); return; }
+      var k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        if (!blob || blob.size >= file.size) { done(file, file.name, false); return; }
+        var name = file.name.replace(/\.[^.]+$/, '').toLowerCase()
+          .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg';
+        done(blob, name, true);
+      }, 'image/jpeg', 0.82);
+    };
+    img.onerror = function () { done(file, file.name, false); };
+    img.src = url;
+  }
+  // Dùng chung cho chọn file và kéo thả file
+  function useFile(f, t) {
+    if (!f || !t) return;
+    if (t.folder === 'images/') {
+      compressImage(f, function (blob, name, shrunk) {
+        var rel = t.folder + name;
+        preview[rel] = URL.createObjectURL(blob);
+        setPath(t.path, rel);
+        setPath(t.path + 'Khung', undefined);
+        changed();
+        if (shrunk) {
+          saveBlob(blob, name);
+          say('Đã nén ảnh ' + kb(f.size) + ' → ' + kb(blob.size) + ' và tải về file "' + name + '". Upload file này vào thư mục images/ (không cần ảnh gốc). Bấm "Căn khung" trên ảnh để chỉnh khung.', 9000);
+        } else say('Đã gắn "' + name + '". Nhớ upload file này vào thư mục images/. Bấm "Căn khung" trên ảnh để chỉnh khung.', 8000);
+      });
+      return;
+    }
+    var rel = t.folder + f.name;
     preview[rel] = URL.createObjectURL(f);
-    setPath(pickTarget.path, rel);
+    setPath(t.path, rel);
     changed();
-    say('Đã gắn "' + f.name + '". Nhớ chép file này vào thư mục ' + pickTarget.folder + ' của web khi upload.', 7000);
+    var warn = f.size > 25 * 1048576 ? ' File ' + kb(f.size) + ' quá 25MB, GitHub không nhận qua web – nên dùng link TikTok/YouTube/Drive.' : '';
+    say('Đã gắn "' + f.name + '". Nhớ upload file này vào thư mục ' + t.folder + '.' + warn, 9000);
+  }
+  picker.addEventListener('change', function () {
+    useFile(picker.files && picker.files[0], pickTarget);
+  });
+  // Thả file trượt ra ngoài ô: không để trình duyệt mở file thay trang
+  ['dragover', 'drop'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (editing && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') > -1) e.preventDefault();
+    });
   });
 
   /* ---------- sự kiện khi đang sửa ---------- */
@@ -663,6 +861,7 @@
     var a = e.target.closest('a');
     if (a) e.preventDefault();
     var s = e.target.closest('[data-img-path]');
+    if (s && s.classList.contains('adjusting')) return;
     if (s && !e.target.closest('[data-path]')) pickFile('image/*', 'images/', s.getAttribute('data-img-path'));
   }, true);
   document.addEventListener('keydown', function (e) {
@@ -709,29 +908,85 @@
     });
   }
 
-  var btnEdit, btnSave, btnReset, btnLock;
+  var BACKUP_KEY = DRAFT_KEY + '-du-phong';
+  var btnEdit, btnSave, btnReset, btnRestore, btnLock;
+  function hasBackup() { try { return !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; } }
   function syncTools() {
     if (!btnEdit) return;
     btnEdit.querySelector('span').textContent = editing ? 'Xong' : 'Sửa trực tiếp';
     btnEdit.classList.toggle('is-on', editing);
     btnSave.hidden = !editing && !usingDraft;
     btnReset.hidden = !usingDraft;
+    btnRestore.hidden = usingDraft || !hasBackup();
   }
-  function downloadContent(data) {
-    var out = '/* NỘI DUNG TRANG – xuất từ nút "Lưu bản sửa".\n' +
-      '   Thay file content.js cũ bằng file này rồi upload lên. Hướng dẫn: HUONG-DAN.md */\n\n' +
+  function contentText(data, note) {
+    return '/* NỘI DUNG TRANG – ' + note + '\n' +
+      '   Dán đè toàn bộ file content.js trên GitHub bằng nội dung này. Hướng dẫn: HUONG-DAN.md */\n\n' +
       'window.SITE = ' + JSON.stringify(data, null, 2) + ';\n';
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([out], { type: 'text/javascript' }));
-    a.download = 'content.js';
-    a.setAttribute('data-dl', '');
-    document.body.appendChild(a); a.click(); a.remove();
   }
+
+  /* Bảng xuất nội dung: sao chép (khuyên dùng) hoặc tải file. Không xoá bản nháp. */
+  var panel = el('div', 'export no-print');
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-labelledby', 'export-title');
+  panel.hidden = true;
+  panel.innerHTML =
+    '<div class="export__box">' +
+    '<h2 class="export__title" id="export-title"></h2>' +
+    '<ol class="export__steps">' +
+    '<li>Bấm <b>Sao chép nội dung</b>.</li>' +
+    '<li>Vào repo trên GitHub → bấm file <b>content.js</b> → bấm biểu tượng <b>bút chì</b> (Edit).</li>' +
+    '<li>Bấm vào khung chữ, <b>Ctrl + A</b> để chọn hết, rồi <b>Ctrl + V</b> để dán đè.</li>' +
+    '<li>Bấm <b>Commit changes</b>. Khoảng 1–2 phút sau web cập nhật.</li>' +
+    '</ol>' +
+    '<p class="export__note"></p>' +
+    '<textarea class="export__text" readonly aria-label="Nội dung content.js"></textarea>' +
+    '<div class="export__btns">' +
+    '<button type="button" class="tool tool--main" data-act="copy"><span>Sao chép nội dung</span></button>' +
+    '<button type="button" class="tool" data-act="file"><span>Tải file content.js</span></button>' +
+    '<button type="button" class="tool" data-act="close"><span>Đóng</span></button>' +
+    '</div></div>';
+  document.body.appendChild(panel);
+  var pText = panel.querySelector('.export__text');
+  var pTitle = panel.querySelector('.export__title');
+  var pNote = panel.querySelector('.export__note');
+  function openExport(title, text, note) {
+    pTitle.textContent = title;
+    pText.value = text;
+    pNote.textContent = note || '';
+    panel.hidden = false;
+    panel.querySelector('[data-act="copy"]').focus();
+  }
+  function closeExport() { panel.hidden = true; }
+  panel.addEventListener('click', function (e) {
+    if (e.target === panel) return closeExport();
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'close') return closeExport();
+    if (act === 'copy') {
+      var done = function () { say('Đã sao chép. Giờ vào GitHub dán đè vào content.js nhé.', 6000); };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(pText.value).then(done, function () { pText.select(); document.execCommand('copy'); done(); });
+      } else { pText.focus(); pText.select(); document.execCommand('copy'); done(); }
+    }
+    if (act === 'file') {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([pText.value], { type: 'text/plain' }));
+      a.download = 'content.js';
+      a.setAttribute('data-dl', '');
+      document.body.appendChild(a); a.click(); a.remove();
+      say('Nếu máy cảnh báo file .js, cứ chọn Giữ lại (Keep) – đây là file chữ bạn vừa sửa. Hoặc dùng nút Sao chép cho nhanh.', 8000);
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) closeExport(); });
 
   if (!locked) {
     btnEdit = tool('edit', 'Sửa trực tiếp');
     btnSave = tool('save', 'Lưu bản sửa');
     btnReset = tool('undo', 'Bỏ bản nháp');
+    btnRestore = tool('undo', 'Khôi phục bản nháp');
     btnLock = tool('lock', 'Khoá chỉnh sửa');
 
     btnEdit.addEventListener('click', function () {
@@ -741,27 +996,40 @@
       if (editing) say('Bấm vào chữ để sửa · bấm ô ảnh để đổi ảnh · dán/kéo link vào ô Link · nút + để thêm, × để xoá, ↑ để đưa lên trước. Bản sửa tự lưu nháp trên máy này.', 8000);
     });
     btnSave.addEventListener('click', function () {
-      downloadContent(DATA);
-      say('Đã tải content.js mới. Thay file cũ bằng file này (đúng tên content.js) rồi upload lên.', 7000);
+      openExport('Lưu bản sửa lên web', contentText(DATA, 'bản đang sửa'),
+        'Bản nháp vẫn được giữ trên máy này cho tới khi bạn bấm "Bỏ bản nháp".');
     });
+    var resetArmed = null;
     btnReset.addEventListener('click', function () {
-      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      if (!resetArmed) {
+        btnReset.querySelector('span').textContent = 'Bấm lần nữa để bỏ';
+        btnReset.classList.add('is-warn');
+        resetArmed = setTimeout(function () { resetArmed = null; btnReset.querySelector('span').textContent = 'Bỏ bản nháp'; btnReset.classList.remove('is-warn'); }, 3500);
+        return;
+      }
+      clearTimeout(resetArmed); resetArmed = null;
+      btnReset.querySelector('span').textContent = 'Bỏ bản nháp'; btnReset.classList.remove('is-warn');
+      try { localStorage.setItem(BACKUP_KEY, JSON.stringify(DATA)); localStorage.removeItem(DRAFT_KEY); } catch (e) {}
       DATA = clone(BASE); usingDraft = false; editing = false;
       render(); syncTools();
-      say('Đã bỏ bản nháp, trang quay về đúng nội dung trong content.js.');
+      say('Đã bỏ bản nháp. Lỡ tay thì bấm "Khôi phục bản nháp" để lấy lại.', 6000);
+    });
+    btnRestore.addEventListener('click', function () {
+      try {
+        var b = localStorage.getItem(BACKUP_KEY);
+        if (b) { DATA = JSON.parse(b); localStorage.setItem(DRAFT_KEY, b); usingDraft = true; }
+      } catch (e) {}
+      render(); syncTools();
+      say('Đã khôi phục bản nháp trước đó.');
     });
     btnLock.addEventListener('click', function () {
-      editing = false;
+      if (editing) { editing = false; render(); syncTools(); }
       var out = clone(DATA); out.khoaChinhSua = true;
-      downloadContent(out);
-      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-      [btnEdit, btnSave, btnReset, btnLock].forEach(function (b) { b.remove(); });
-      btnEdit = null;
-      render();
-      say('Đã tải content.js bản khoá. Upload file này lên thì người xem chỉ còn nút Xuất PDF. Muốn sửa lại: thêm ?mo-khoa vào cuối link.', 9000);
+      openExport('Khoá chỉnh sửa', contentText(out, 'bản đã khoá chỉnh sửa'),
+        'Dán bản này lên GitHub thì người xem chỉ còn nút Xuất PDF. Trên máy bạn vẫn sửa được như bình thường, bản nháp không bị xoá. Muốn mở khoá web thật: mở link có ?mo-khoa ở cuối, sửa rồi Lưu lại.');
     });
     syncTools();
-    if (usingDraft) say('Đang hiện bản nháp bạn sửa trên máy này. Bấm "Lưu bản sửa" để tải content.js mới.', 6000);
+    if (usingDraft) say('Đang hiện bản nháp bạn sửa trên máy này. Bấm "Lưu bản sửa" để đưa lên web.', 6000);
   }
   if (bar.children.length) document.body.appendChild(bar);
 
