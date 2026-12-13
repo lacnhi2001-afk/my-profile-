@@ -38,6 +38,61 @@
 
   var editing = false;
   var preview = {};               // "images/x.jpg" -> blob: URL để xem trước file vừa chọn
+
+  /* ---------- Kho file chờ đăng: ảnh/nhạc/video bạn vừa gắn được giữ trên máy
+     (không mất khi tải lại trang) cho tới khi đã thật sự có trên web ---------- */
+  var SITE_PATH = location.pathname.replace(/index\.html$/, '');
+  var pending = {};   // "images/x.jpg" -> { blob, uploaded, at }
+  var store = (function () {
+    var dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (res, rej) {
+        if (!window.indexedDB) return rej(new Error('no-idb'));
+        var r = indexedDB.open('portfolio-file-cho:' + SITE_PATH, 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('f'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+      });
+      return dbp;
+    }
+    function run(mode, fn) {
+      return open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var t = db.transaction('f', mode);
+          fn(t.objectStore('f'));
+          t.oncomplete = function () { res(); };
+          t.onerror = function () { rej(t.error); };
+        });
+      });
+    }
+    return {
+      put: function (k, v) { return run('readwrite', function (st) { st.put(v, k); }); },
+      del: function (k) { return run('readwrite', function (st) { st.delete(k); }); },
+      all: function () {
+        return open().then(function (db) {
+          return new Promise(function (res, rej) {
+            var out = {}, c = db.transaction('f').objectStore('f').openCursor();
+            c.onsuccess = function () { var cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); };
+            c.onerror = function () { rej(c.error); };
+          });
+        });
+      }
+    };
+  })();
+  function keepFile(rel, blob) {
+    pending[rel] = { blob: blob, uploaded: false, at: Date.now() };
+    preview[rel] = URL.createObjectURL(blob);
+    return store.put(rel, pending[rel]).catch(function () {
+      say('Trình duyệt không cho lưu file tạm – hãy bấm "Đăng lên web" trước khi tải lại trang.', 8000);
+    });
+  }
+  var onHttp = /^https?:$/.test(location.protocol);
+  function fileOnWeb(rel) {
+    if (!onHttp) return Promise.resolve(false);
+    return fetch(encodeURI(rel), { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) { return r.ok; }, function () { return false; });
+  }
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- tiện ích dữ liệu ---------- */
@@ -1048,29 +1103,53 @@
     img.onerror = function () { done(file, file.name, false); };
     img.src = url;
   }
+  // Tên file gọn: không dấu, không khoảng trắng/ngoặc, không trùng
+  function slug(name) {
+    return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'file';
+  }
+  function usedPaths() {
+    var out = {};
+    (function walk(o) {
+      if (o && typeof o === 'object') { for (var k in o) walk(o[k]); }
+      else if (typeof o === 'string') out[o] = true;
+    })(DATA);
+    for (var k in pending) out[k] = true;
+    return out;
+  }
+  function freshName(folder, original, ext) {
+    var base = slug(original.replace(/\.[^.]+$/, ''));
+    var used = usedPaths(), n = 1, rel = folder + base + '.' + ext;
+    while (used[rel]) { n++; rel = folder + base + '-' + n + '.' + ext; }
+    return rel;
+  }
+  function extOf(f, fallback) {
+    var m = (f.name || '').match(/\.([a-z0-9]{2,5})$/i);
+    return m ? m[1].toLowerCase() : fallback;
+  }
   // Dùng chung cho chọn file và kéo thả file
   function useFile(f, t) {
     if (!f || !t) return;
     if (t.folder === 'images/') {
       compressImage(f, function (blob, name, shrunk) {
-        var rel = t.folder + name;
-        preview[rel] = URL.createObjectURL(blob);
-        setPath(t.path, rel);
-        setPath(t.path + 'Khung', undefined);
-        changed();
-        if (shrunk) {
-          saveBlob(blob, name);
-          say('Đã nén ảnh ' + kb(f.size) + ' → ' + kb(blob.size) + ' và tải về file "' + name + '". Upload file này vào thư mục images/ (không cần ảnh gốc). Bấm "Căn khung" trên ảnh để chỉnh khung.', 9000);
-        } else say('Đã gắn "' + name + '". Nhớ upload file này vào thư mục images/. Bấm "Căn khung" trên ảnh để chỉnh khung.', 8000);
+        var rel = freshName('images/', f.name, shrunk ? 'jpg' : extOf(f, 'jpg'));
+        keepFile(rel, blob).then(function () {
+          setPath(t.path, rel);
+          setPath(t.path + 'Khung', undefined);
+          changed();
+          say((shrunk ? 'Đã nén ảnh ' + kb(f.size) + ' → ' + kb(blob.size) + '. ' : 'Đã gắn ảnh. ') +
+            'Ảnh được giữ trên máy và sẽ lên web khi bạn bấm "Đăng lên web". Bấm "Căn khung" để chỉnh khung.', 8000);
+        });
       });
       return;
     }
-    var rel = t.folder + f.name;
-    preview[rel] = URL.createObjectURL(f);
-    setPath(t.path, rel);
-    changed();
-    var warn = f.size > 25 * 1048576 ? ' File ' + kb(f.size) + ' quá 25MB, GitHub không nhận qua web – nên dùng link TikTok/YouTube/Drive.' : '';
-    say('Đã gắn "' + f.name + '". Nhớ upload file này vào thư mục ' + t.folder + '.' + warn, 9000);
+    var rel = freshName(t.folder, f.name, extOf(f, t.folder === 'demos/' ? 'mp3' : 'mp4'));
+    keepFile(rel, f).then(function () {
+      setPath(t.path, rel);
+      changed();
+      var warn = f.size > 90 * 1048576 ? ' File ' + kb(f.size) + ' quá lớn cho GitHub (tối đa ~100MB) – nên dùng link TikTok/YouTube/Drive.' : '';
+      say('Đã gắn "' + f.name + '". File sẽ lên web khi bạn bấm "Đăng lên web".' + warn, 8000);
+    });
   }
   picker.addEventListener('change', function () {
     useFile(picker.files && picker.files[0], pickTarget);
@@ -1149,7 +1228,7 @@
   }
 
   var BACKUP_KEY = DRAFT_KEY + '-du-phong';
-  var btnEdit, btnSave, btnReset, btnRestore, btnLock;
+  var btnEdit, btnSave, btnReset, btnRestore;
   function hasBackup() { try { return !!localStorage.getItem(BACKUP_KEY); } catch (e) { return false; } }
   function syncTools() {
     if (!btnEdit) return;
@@ -1157,7 +1236,10 @@
     btnEdit.title = editing ? 'Xong' : 'Sửa trực tiếp';
     btnEdit.setAttribute('aria-label', btnEdit.title);
     btnEdit.classList.toggle('is-on', editing);
-    btnSave.hidden = !editing && !usingDraft;
+    var np = referencedPending().length;
+    btnSave.querySelector('span').textContent = 'Đăng lên web' + (np ? ' (' + np + ' file mới)' : '');
+    btnSave.title = btnSave.querySelector('span').textContent;
+    btnSave.setAttribute('aria-label', btnSave.title);
     btnReset.hidden = !usingDraft;
     btnRestore.hidden = usingDraft || !hasBackup();
   }
@@ -1187,6 +1269,7 @@
     '<div class="export__btns">' +
     '<button type="button" class="tool tool--main" data-act="copy"><span>Sao chép nội dung</span></button>' +
     '<button type="button" class="tool" data-act="file"><span>Tải file content.js</span></button>' +
+    '<button type="button" class="tool" data-act="media"><span>Tải các file mới</span></button>' +
     '<button type="button" class="tool" data-act="close"><span>Đóng</span></button>' +
     '</div></div>';
   document.body.appendChild(panel);
@@ -1213,6 +1296,13 @@
         navigator.clipboard.writeText(pText.value).then(done, function () { pText.select(); document.execCommand('copy'); done(); });
       } else { pText.focus(); pText.select(); document.execCommand('copy'); done(); }
     }
+    if (act === 'media') {
+      var list = referencedPending();
+      if (!list.length) { say('Không có file mới nào cần upload.'); return; }
+      list.forEach(function (k, i) { setTimeout(function () { saveBlob(pending[k].blob, k.split('/').pop()); }, i * 400); });
+      say('Đang tải ' + list.length + ' file. Upload chúng vào đúng thư mục: ' + list.join(', '), 10000);
+      return;
+    }
     if (act === 'file') {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([pText.value], { type: 'text/plain' }));
@@ -1224,23 +1314,224 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) closeExport(); });
 
+  /* ================= ĐĂNG LÊN WEB (GitHub) ================= */
+  function guessRepo() {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    if (!m) return { owner: '', repo: '' };
+    var seg = location.pathname.split('/').filter(Boolean)[0];
+    if (seg && /\.html?$/i.test(seg)) seg = '';
+    return { owner: m[1], repo: seg || (m[1] + '.github.io') };
+  }
+  var GH_KEY = 'gh-dang-web:' + location.host + SITE_PATH;
+  function ghCfg() { try { return JSON.parse(localStorage.getItem(GH_KEY)) || {}; } catch (e) { return {}; } }
+  function ghSave(c) { try { localStorage.setItem(GH_KEY, JSON.stringify(c)); } catch (e) {} }
+
+  function referencedPending() {
+    var used = usedPaths(), out = [];
+    for (var k in pending) if (!pending[k].uploaded && used[k] && DATA_REFS()[k]) out.push(k);
+    return out;
+  }
+  function DATA_REFS() {
+    var out = {};
+    (function walk(o) {
+      if (o && typeof o === 'object') { for (var k in o) walk(o[k]); }
+      else if (typeof o === 'string' && /^(images|demos|videos)\//.test(o)) out[o] = true;
+    })(DATA);
+    return out;
+  }
+  function missingOnWeb() {
+    var refs = Object.keys(DATA_REFS()).filter(function (k) { return !(pending[k] && !pending[k].uploaded); });
+    return Promise.all(refs.map(function (k) { return fileOnWeb(k).then(function (ok) { return ok ? null : k; }); }))
+      .then(function (r) { return r.filter(Boolean); });
+  }
+  function b64Text(str) { return btoa(unescape(encodeURIComponent(str))); }
+  function b64Blob(blob) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1]); };
+      fr.onerror = function () { rej(fr.error); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function gh(token, method, url, body) {
+    var h = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (body) h['Content-Type'] = 'application/json';
+    return fetch('https://api.github.com' + url, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        if (r.ok) return r.status === 204 ? null : r.json();
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e;
+        });
+      });
+  }
+  async function publishToGitHub(lock, progress) {
+    var c = ghCfg();
+    if (!c.token || !c.owner || !c.repo) throw Object.assign(new Error('thiếu cài đặt'), { status: 'setup' });
+    var base = '/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo);
+    progress('Đang kết nối GitHub…');
+    var info = await gh(c.token, 'GET', base);
+    var branch = info.default_branch || 'main';
+    var ref = await gh(c.token, 'GET', base + '/git/ref/heads/' + encodeURIComponent(branch));
+    var head = await gh(c.token, 'GET', base + '/git/commits/' + ref.object.sha);
+    var out = clone(DATA); out.khoaChinhSua = !!lock;
+    var files = [{ path: 'content.js', text: contentText(out, lock ? 'bản đã khoá chỉnh sửa' : 'bản đang sửa') }];
+    referencedPending().forEach(function (k) { files.push({ path: k, blob: pending[k].blob }); });
+    var tree = [];
+    for (var i = 0; i < files.length; i++) {
+      progress('Đang tải lên ' + (i + 1) + '/' + files.length + ': ' + files[i].path);
+      var content = files[i].text != null ? b64Text(files[i].text) : await b64Blob(files[i].blob);
+      var blob = await gh(c.token, 'POST', base + '/git/blobs', { content: content, encoding: 'base64' });
+      tree.push({ path: files[i].path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    progress('Đang lưu thay đổi…');
+    var t = await gh(c.token, 'POST', base + '/git/trees', { base_tree: head.tree.sha, tree: tree });
+    var cm = await gh(c.token, 'POST', base + '/git/commits', {
+      message: 'Cập nhật web' + (files.length > 1 ? ' + ' + (files.length - 1) + ' file' : '') + (lock ? ' (khoá chỉnh sửa)' : ''),
+      tree: t.sha, parents: [ref.object.sha]
+    });
+    await gh(c.token, 'PATCH', base + '/git/refs/heads/' + encodeURIComponent(branch), { sha: cm.sha });
+    // Đánh dấu đã đăng – vẫn giữ file trên máy cho tới khi web thật đã có (kiểm tra ở lần mở sau)
+    for (var j = 1; j < files.length; j++) {
+      pending[files[j].path].uploaded = true;
+      try { await store.put(files[j].path, pending[files[j].path]); } catch (e) {}
+    }
+    return { files: files.length, branch: branch, url: 'https://' + c.owner + '.github.io/' + (/\.github\.io$/i.test(c.repo) ? '' : c.repo + '/') };
+  }
+  function ghErrorText(e) {
+    if (e.status === 'setup') return 'Chưa cài mã GitHub.';
+    if (e.status === 401) return 'Mã GitHub sai hoặc đã hết hạn. Bấm "Đổi mã GitHub" để nhập mã mới.';
+    if (e.status === 403 || e.status === 404) return 'Mã chưa có quyền ghi vào repo này, hoặc tên tài khoản/repo chưa đúng. Kiểm tra lại ở "Đổi mã GitHub" (mã cần quyền Contents: Read and write cho repo này).';
+    if (e.status === 422 || e.status === 409) return 'GitHub vừa có thay đổi khác cùng lúc. Bấm Đăng lại lần nữa.';
+    if (e instanceof TypeError) return 'Không kết nối được GitHub – kiểm tra mạng rồi thử lại.';
+    return 'Lỗi: ' + (e.message || e);
+  }
+
+  var pub = el('div', 'export no-print');
+  pub.setAttribute('role', 'dialog');
+  pub.setAttribute('aria-modal', 'true');
+  pub.setAttribute('aria-labelledby', 'pub-title');
+  pub.hidden = true;
+  pub.innerHTML =
+    '<div class="export__box">' +
+    '<h2 class="export__title" id="pub-title">Đăng lên web</h2>' +
+    '<div class="pub-setup">' +
+    '<p class="pub-text">Lần đầu cần một <b>mã GitHub</b> để trang được phép tự đưa nội dung và ảnh lên. Mã chỉ lưu trên trình duyệt của máy này, không nằm trong web.</p>' +
+    '<ol class="export__steps">' +
+    '<li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">trang tạo mã GitHub</a> (đăng nhập nếu cần).</li>' +
+    '<li><b>Token name</b>: gõ tên bất kỳ, vd <i>dang-web</i>. <b>Expiration</b>: chọn thời hạn (vd 1 năm).</li>' +
+    '<li><b>Repository access</b>: chọn <i>Only select repositories</i> → chọn repo web của bạn.</li>' +
+    '<li><b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b>: chọn <i>Read and write</i>.</li>' +
+    '<li>Bấm <b>Generate token</b>, sao chép mã (bắt đầu bằng <i>github_pat_</i>) và dán vào ô dưới.</li>' +
+    '</ol>' +
+    '<label class="pub-field"><span>Mã GitHub</span><input type="password" autocomplete="off" spellcheck="false" data-k="token" placeholder="github_pat_…"></label>' +
+    '<div class="pub-row">' +
+    '<label class="pub-field"><span>Tài khoản GitHub</span><input type="text" spellcheck="false" data-k="owner"></label>' +
+    '<label class="pub-field"><span>Tên repo</span><input type="text" spellcheck="false" data-k="repo"></label>' +
+    '</div>' +
+    '<div class="export__btns"><button type="button" class="tool tool--main" data-p="save"><span>Lưu mã</span></button>' +
+    '<button type="button" class="tool" data-p="close"><span>Đóng</span></button></div>' +
+    '</div>' +
+    '<div class="pub-main">' +
+    '<p class="pub-text pub-summary"></p>' +
+    '<div class="pub-warn" hidden></div>' +
+    '<label class="pub-check"><input type="checkbox" data-k="lock"><span><b>Khoá chỉnh sửa</b> – người xem chỉ thấy nút Xuất PDF (sửa tiếp bằng link có <i>?mo-khoa</i>)</span></label>' +
+    '<p class="pub-status" role="status" aria-live="polite"></p>' +
+    '<div class="export__btns">' +
+    '<button type="button" class="tool tool--main" data-p="go"><span>Đăng lên web</span></button>' +
+    '<button type="button" class="tool" data-p="old"><span>Cách cũ: sao chép</span></button>' +
+    '<button type="button" class="tool" data-p="setup"><span>Đổi mã GitHub</span></button>' +
+    '<button type="button" class="tool" data-p="close"><span>Đóng</span></button>' +
+    '</div></div></div>';
+  document.body.appendChild(pub);
+  var pubSetup = pub.querySelector('.pub-setup'), pubMain = pub.querySelector('.pub-main');
+  var pubStatus = pub.querySelector('.pub-status'), pubWarn = pub.querySelector('.pub-warn');
+  var pubLock = pub.querySelector('[data-k="lock"]'), pubGo = pub.querySelector('[data-p="go"]');
+  var busy = false;
+  function showSetup(on) {
+    var c = ghCfg(), g = guessRepo();
+    pub.querySelector('[data-k="token"]').value = c.token || '';
+    pub.querySelector('[data-k="owner"]').value = c.owner || g.owner;
+    pub.querySelector('[data-k="repo"]').value = c.repo || g.repo;
+    pubSetup.hidden = !on; pubMain.hidden = on;
+  }
+  function openPublish() {
+    if (editing) { editing = false; render(); syncTools(); }
+    var c = ghCfg();
+    pub.hidden = false;
+    pubStatus.textContent = ''; pubStatus.className = 'pub-status';
+    if (!c.token) { showSetup(true); pub.querySelector('[data-k="token"]').focus(); return; }
+    showSetup(false);
+    pubLock.checked = !!(BASE.khoaChinhSua || unlock);
+    var n = referencedPending();
+    pub.querySelector('.pub-summary').textContent = 'Sẽ đăng: toàn bộ nội dung' + (n.length ? ' + ' + n.length + ' file mới (' + n.map(function (k) { return k.split('/').pop(); }).join(', ') + ')' : '') + ' lên repo ' + c.owner + '/' + c.repo + '.';
+    pubWarn.hidden = true;
+    missingOnWeb().then(function (miss) {
+      if (!miss.length || pub.hidden) return;
+      pubWarn.hidden = false;
+      pubWarn.textContent = '';
+      pubWarn.appendChild(el('b', '', 'Còn ' + miss.length + ' file chưa có trên web và không có trên máy này: '));
+      pubWarn.appendChild(document.createTextNode(miss.map(function (k) { return k.split('/').pop(); }).join(', ') + '. '));
+      pubWarn.appendChild(document.createTextNode('Bật Sửa trực tiếp và kéo thả lại ảnh vào các ô đó, rồi Đăng – hoặc vẫn đăng phần còn lại ngay bây giờ.'));
+    });
+    pubGo.focus();
+  }
+  function closePublish() { if (!busy) pub.hidden = true; }
+  pub.addEventListener('click', async function (e) {
+    if (e.target === pub) return closePublish();
+    var b = e.target.closest('[data-p]');
+    if (!b || busy) return;
+    var act = b.getAttribute('data-p');
+    if (act === 'close') return closePublish();
+    if (act === 'setup') return showSetup(true);
+    if (act === 'old') {
+      pub.hidden = true;
+      var lockOld = pubLock.checked;
+      var out = clone(DATA); out.khoaChinhSua = lockOld;
+      return openExport(lockOld ? 'Khoá chỉnh sửa (cách cũ)' : 'Lưu bản sửa (cách cũ)', contentText(out, lockOld ? 'bản đã khoá chỉnh sửa' : 'bản đang sửa'),
+        referencedPending().length ? 'Cách này cần upload thêm các file mới bằng tay: bấm "Tải các file mới" rồi đưa vào đúng thư mục trên GitHub.' : 'Bản nháp vẫn được giữ trên máy này.');
+    }
+    if (act === 'save') {
+      var c = {
+        token: pub.querySelector('[data-k="token"]').value.trim(),
+        owner: pub.querySelector('[data-k="owner"]').value.trim(),
+        repo: pub.querySelector('[data-k="repo"]').value.trim().replace(/\/+$/, '')
+      };
+      if (!c.token || !c.owner || !c.repo) { say('Điền đủ mã, tài khoản và tên repo nhé.'); return; }
+      ghSave(c);
+      return openPublish();
+    }
+    if (act === 'go') {
+      busy = true; pubGo.disabled = true;
+      pubStatus.className = 'pub-status';
+      try {
+        var r = await publishToGitHub(pubLock.checked, function (m) { pubStatus.textContent = m; });
+        if (pubLock.checked) BASE.khoaChinhSua = true;
+        pubStatus.className = 'pub-status is-ok';
+        pubStatus.textContent = 'Đã đăng xong ' + r.files + ' file! Khoảng 1–2 phút nữa web cập nhật. Mở cửa sổ ẩn danh để xem giống người khác thấy.';
+        syncTools();
+        say('Đã đăng lên web.', 5000);
+      } catch (err) {
+        pubStatus.className = 'pub-status is-err';
+        pubStatus.textContent = ghErrorText(err) + ' Không có gì bị thay đổi, bản nháp vẫn còn.';
+        if (err.status === 'setup') showSetup(true);
+      } finally { busy = false; pubGo.disabled = false; }
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pub.hidden) closePublish(); });
+
   if (!locked) {
     btnEdit = tool('edit', 'Sửa trực tiếp');
-    btnSave = tool('save', 'Lưu bản sửa');
+    btnSave = tool('save', 'Đăng lên web');
     btnReset = tool('undo', 'Bỏ bản nháp');
     btnRestore = tool('undo', 'Khôi phục bản nháp');
-    btnLock = tool('lock', 'Khoá chỉnh sửa');
 
     btnEdit.addEventListener('click', function () {
       editing = !editing;
       if (editing) usingDraft = true;
       render(); syncTools();
-      if (editing) say('Bấm vào chữ để sửa · bấm ô ảnh để đổi ảnh · dán/kéo link vào ô Link · nút + để thêm, × để xoá, ↑ để đưa lên trước. Bản sửa tự lưu nháp trên máy này.', 8000);
+      if (editing) say('Bấm vào chữ để sửa · kéo thả ảnh vào ô · dán/kéo link vào ô Link · nút + để thêm, × để xoá, ↑ để đưa lên trước. Bản sửa và ảnh tự lưu trên máy này.', 8000);
     });
-    btnSave.addEventListener('click', function () {
-      openExport('Lưu bản sửa lên web', contentText(DATA, 'bản đang sửa'),
-        'Bản nháp vẫn được giữ trên máy này cho tới khi bạn bấm "Bỏ bản nháp".');
-    });
+    btnSave.addEventListener('click', openPublish);
     var resetArmed = null;
     btnReset.addEventListener('click', function () {
       if (!resetArmed) {
@@ -1264,16 +1555,27 @@
       render(); syncTools();
       say('Đã khôi phục bản nháp trước đó.');
     });
-    btnLock.addEventListener('click', function () {
-      if (editing) { editing = false; render(); syncTools(); }
-      var out = clone(DATA); out.khoaChinhSua = true;
-      openExport('Khoá chỉnh sửa', contentText(out, 'bản đã khoá chỉnh sửa'),
-        'Dán bản này lên GitHub thì người xem chỉ còn nút Xuất PDF. Trên máy bạn vẫn sửa được như bình thường, bản nháp không bị xoá. Muốn mở khoá web thật: mở link có ?mo-khoa ở cuối, sửa rồi Lưu lại.');
-    });
     syncTools();
-    if (usingDraft) say('Đang hiện bản nháp bạn sửa trên máy này. Bấm "Lưu bản sửa" để đưa lên web.', 6000);
+    if (usingDraft) say('Đang hiện bản nháp bạn sửa trên máy này. Bấm "Đăng lên web" để đưa lên.', 6000);
   }
   if (bar.children.length) document.body.appendChild(bar);
 
   render();
+
+  if (!locked) store.all().then(function (all) {
+    var keys = Object.keys(all);
+    if (!keys.length) return;
+    keys.forEach(function (k) {
+      if (!all[k] || !all[k].blob) return;
+      pending[k] = all[k];
+      preview[k] = URL.createObjectURL(all[k].blob);
+    });
+    render(); syncTools();
+    // File đã đăng: chỉ xoá bản giữ trên máy khi web thật đã có file đó
+    keys.forEach(function (k) {
+      if (pending[k] && pending[k].uploaded) fileOnWeb(k).then(function (ok) {
+        if (ok) store.del(k).then(function () { delete pending[k]; syncTools(); });
+      });
+    });
+  }).catch(function () {});
 })();

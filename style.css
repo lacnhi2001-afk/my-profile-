@@ -403,3 +403,19 @@ body.editing .award{padding-right:96px}
 .stage__photo{aspect-ratio:4/3;border-radius:16px;overflow:hidden;margin-bottom:4px}
 .stage .credit__role{margin-top:4px}
 @media print{.award,.stage{break-inside:avoid}.awards{grid-template-columns:repeat(2,1fr)}.grid-3.stages{grid-template-columns:repeat(3,1fr)}}
+
+/* ===== Đăng lên web ===== */
+.pub-setup[hidden],.pub-main[hidden],.pub-warn[hidden]{display:none}
+.pub-setup,.pub-main{display:flex;flex-direction:column;gap:14px}
+.pub-text{margin:0;font-size:15px;line-height:1.6;color:var(--chu-2)}
+.pub-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--chu-phu);flex:1 1 200px}
+.pub-field input{font:15px var(--font-chu);color:var(--chu);min-height:44px;padding:0 12px;border:1px solid #D9D5D0;border-radius:10px;background:#fff}
+.pub-field input:focus{outline:2px solid var(--nhan);outline-offset:1px}
+.pub-row{display:flex;flex-wrap:wrap;gap:12px}
+.pub-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--chu-2);cursor:pointer}
+.pub-check input{width:20px;height:20px;margin-top:1px;accent-color:var(--nhan);flex:none}
+.pub-warn{padding:12px 14px;border-radius:12px;background:#FBF1E4;border:1px solid #EBD3B0;color:#6E4E1E;font-size:14px;line-height:1.55}
+.pub-status{margin:0;min-height:1.4em;font-size:14px;color:var(--chu-phu)}
+.pub-status.is-ok{color:#2F6B45;font-weight:600}
+.pub-status.is-err{color:#A3203F;font-weight:600}
+.tool:disabled{opacity:.5;cursor:wait}
